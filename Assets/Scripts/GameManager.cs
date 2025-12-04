@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -37,6 +38,8 @@ public class GameManager : MonoBehaviour
     const int SCORE_ASTEROID_BIG = 10;
     const int SCORE_ASTEROID_SMALL = 25;
     const string DATA_FILE = "data.json";
+    bool bossIsActive = false;
+    
 
     [Header("GUI")]
     // Texto con la puntuación actual.
@@ -47,12 +50,24 @@ public class GameManager : MonoBehaviour
     [SerializeField] Text txtMessage;
     // Iconos que representan las vidas disponibles.
     [SerializeField] Image[] imgLives;
+    [SerializeField] GameObject boss;
 
     [Header("Audio Clips")]
     // Sonido al conseguir vida extra.
     [SerializeField] AudioClip sfxExtra;
     // Sonido al terminar la partida.
     [SerializeField] AudioClip sfxGameOver;
+    [SerializeField] AudioClip musicGeneral;
+
+     [Header("Spawner refs")]
+    [SerializeField] GameObject enemySpawner;
+    [SerializeField] GameObject asteroidSpawner;
+
+    [Header("Boss Config")]
+    [SerializeField] float bossSpawnDelay;
+    [SerializeField] AudioClip bossMusic;
+
+    bool bossDefeated;
 
     static GameManager instance;
 
@@ -117,6 +132,9 @@ public class GameManager : MonoBehaviour
     {
         // Cargar datos persistentes (high score) desde disco al iniciar.
         gameData = LoadData();
+
+        // Inciamos el contatos para que entre el jefe
+        StartCoroutine("ActivateBoss");
     }
 
     /*
@@ -318,7 +336,8 @@ public class GameManager : MonoBehaviour
         }
         // Controles durante partida activa (no Game Over).
         else if (!gameOver)
-        {
+        {         
+
             // P: Alternar pausa.
             if (Input.GetKeyDown(KeyCode.P))
             {
@@ -403,5 +422,50 @@ public class GameManager : MonoBehaviour
 
         // Restaurar velocidad normal del tiempo.
         Time.timeScale = 1;
-    }    
+    }
+
+    IEnumerator ActivateBoss()
+    {
+        // Tiempo a esperar antes de que entre el jefe
+        yield return new WaitForSeconds(bossSpawnDelay);
+        
+        // Para que el resto del juego sepa el estado del jefe
+        bossIsActive = true;
+
+        // Habilitar el objecto boss yu así se lanza el script adjunto (controller)
+        boss.SetActive(true);
+
+        // Deshabilitamos el espawneo de enemigos y asteroides 
+        DeactivateSpawning();
+
+        // Reproducir musica del jefazo
+        AudioSource audioSource = Camera.main.GetComponent<AudioSource>();
+        audioSource.Stop();
+        audioSource.clip = bossMusic;
+        audioSource.Play();
+
+    }
+
+    public void BossDefeated()
+    {
+        bossIsActive = false;
+        
+        // Reproducir musica del jefazo
+        AudioSource audioSource = Camera.main.GetComponent<AudioSource>();
+        audioSource.Stop();
+        audioSource.clip = musicGeneral;
+        audioSource.Play();
+
+        txtMessage.text = "You win!";
+    }
+
+    // Desactivamos el espawneo de los asteroides y enemigos
+    void DeactivateSpawning()
+    {
+        if (bossIsActive)
+        {
+        enemySpawner.SetActive(false);
+        asteroidSpawner.SetActive(false);
+        }
+    }
 }
